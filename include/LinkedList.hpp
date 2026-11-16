@@ -1,0 +1,136 @@
+#pragma once
+#include <stdexcept>
+
+template <typename T>
+class LinkedList
+{
+private:
+    struct Node
+    {
+        T data;
+        Node *prev;
+        Node *next;
+        Node(const T &val) : data(val), prev(nullptr), next(nullptr) {}
+    };
+
+    Node *head; 
+    Node *tail; 
+    int count;
+
+public:
+    LinkedList() : head(nullptr), tail(nullptr), count(0) {}
+
+    ~LinkedList()
+    {
+        Clear();
+    }
+
+    int GetLength() const
+    {
+        return count;
+    }
+
+    bool IsEmpty() const
+    {
+        return count == 0;
+    }
+
+    Node *PushFront(const T &value)
+    {
+        Node *newNode = new Node(value);
+        if (isEmpty())
+        {
+            head = tail = newNode;
+        }
+        else
+        {
+            newNode->next = head;
+            head->prev = newNode;
+            head = newNode;
+        }
+        count++;
+        return newNode;
+    }
+
+    void PopBack()
+    {
+        if (isEmpty())
+            return;
+        Node *temp = tail;
+        if (head == tail)
+        {
+            head = tail = nullptr;
+        }
+        else
+        {
+            tail = tail->prev;
+            tail->next = nullptr;
+        }
+        delete temp;
+        count--;
+    }
+
+    void MoveToFront(Node *node)
+    {
+        if (!node || node == head)
+            return;
+
+        if (node == tail)
+        {
+            tail = tail->prev;
+            tail->next = nullptr;
+        }
+        else
+        {
+            node->prev->next = node->next;
+            node->next->prev = node->prev;
+        }
+
+        node->prev = nullptr;
+        node->next = head;
+        head->prev = node;
+        head = node;
+    }
+
+    void RemoveNode(Node *node)
+    {
+        if (!node)
+            return;
+        if (node == head && node == tail)
+        {
+            head = tail = nullptr;
+        }
+        else if (node == head)
+        {
+            head = head->next;
+            head->prev = nullptr;
+        }
+        else if (node == tail)
+        {
+            tail = tail->prev;
+            tail->next = nullptr;
+        }
+        else
+        {
+            node->prev->next = node->next;
+            node->next->prev = node->prev;
+        }
+        delete node;
+        count--;
+    }
+
+    T GetTailData() const
+    {
+        if (isEmpty())
+            throw std::out_of_range("List is empty");
+        return tail->data;
+    }
+
+    void Clear()
+    {
+        while (!isEmpty())
+        {
+            PopBack();
+        }
+    }
+};

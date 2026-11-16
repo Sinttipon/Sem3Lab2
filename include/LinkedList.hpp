@@ -1,11 +1,10 @@
 #pragma once
-#include <stdexcept>
 #include "Exceptions.hpp"
 
 template <typename T>
 class LinkedList
 {
-private:
+public:
     struct Node
     {
         T data;
@@ -14,6 +13,7 @@ private:
         Node(const T &val) : data(val), prev(nullptr), next(nullptr) {}
     };
 
+private:
     Node *head;
     Node *tail;
     int count;

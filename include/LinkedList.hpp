@@ -1,5 +1,6 @@
 #pragma once
 #include <stdexcept>
+#include "Exceptions.hpp"
 
 template <typename T>
 class LinkedList
@@ -13,8 +14,8 @@ private:
         Node(const T &val) : data(val), prev(nullptr), next(nullptr) {}
     };
 
-    Node *head; 
-    Node *tail; 
+    Node *head;
+    Node *tail;
     int count;
 
 public:
@@ -38,7 +39,7 @@ public:
     Node *PushFront(const T &value)
     {
         Node *newNode = new Node(value);
-        if (isEmpty())
+        if (IsEmpty())
         {
             head = tail = newNode;
         }
@@ -54,7 +55,7 @@ public:
 
     void PopBack()
     {
-        if (isEmpty())
+        if (IsEmpty())
             return;
         Node *temp = tail;
         if (head == tail)
@@ -121,14 +122,14 @@ public:
 
     T GetTailData() const
     {
-        if (isEmpty())
-            throw std::out_of_range("List is empty");
+        if (IsEmpty())
+            throw EmptyStructureException("LinkedList::GetTailData");
         return tail->data;
     }
 
     void Clear()
     {
-        while (!isEmpty())
+        while (!IsEmpty())
         {
             PopBack();
         }

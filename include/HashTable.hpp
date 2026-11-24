@@ -7,14 +7,25 @@
 #include "IIterator.hpp"
 #include "Pair.hpp"
 
+// Хеш-таблица с цепочками коллизий и автоматической перестройкой.
+//
+// Перестройка по правилам лабы (p >= q > 1):
+//  - если число элементов достигло вместимости (n == c), таблица расширяется в q раз;
+//  - если n <= c / p, таблица сжимается в q раз (но не меньше kMinCapacity).
+//
+// Важно: при перестройке узлы НЕ пересоздаются, а перевешиваются в новые корзины.
+// Поэтому адреса узлов (а значит и указатели, которые возвращают Insert и Find)
+// остаются верными до тех пор, пока этот ключ не удалён (Remove) и таблица не очищена (Clear).
 template <typename TKey, typename TElement>
 class HashTable : public IDictionary<TKey, TElement>
 {
 public:
     using HashFunc = int (*)(const TKey &);
 
+    // Элемент обхода: копия пары «ключ, значение».
     using Item = Pair<TKey, TElement>;
 
+    // Указатели на ключ и значение внутри узла таблицы.
     struct Entry
     {
         const TKey *key;
@@ -31,8 +42,11 @@ private:
     };
 
     static constexpr std::size_t kMinCapacity = 10;
+    // Отрицательное число, переданное как вместимость, становится огромным size_t.
+    // Такие значения отсекаем с понятной ошибкой, а не падением в new.
     static constexpr std::size_t kMaxCapacity = static_cast<std::size_t>(-1) / 2;
 
+    // порядок полей совпадает с порядком в списке инициализации конструктора
     std::size_t capacity;
     std::size_t count;
     double pFactor;
@@ -42,6 +56,7 @@ private:
 
     std::size_t GetIndex(const TKey &key) const
     {
+        // через unsigned: у отрицательного хеша, в том числе INT_MIN, нет «минус хеша» в int
         unsigned int hash = static_cast<unsigned int>(hashCodeFunc(key));
         return static_cast<std::size_t>(hash) % capacity;
     }
@@ -56,6 +71,7 @@ private:
         return nullptr;
     }
 
+    // Новый массив корзин выделяется первым: если new бросит исключение, таблица не изменена.
     void Rehash(std::size_t newCapacity)
     {
         HashNode **newBuckets = new HashNode *[newCapacity]();
@@ -84,6 +100,7 @@ private:
     {
         if (count < capacity)
             return;
+        // max(capacity + 1, ...): дробный q (например 1.5 при ёмкости 1) не должен давать нулевой рост
         std::size_t grown = std::max(capacity + 1, static_cast<std::size_t>(static_cast<double>(capacity) * qFactor));
         Rehash(grown);
     }
@@ -117,14 +134,19 @@ public:
         delete[] buckets;
     }
 
+    // Таблица владеет узлами через сырые указатели: копирование дало бы двойное удаление.
     HashTable(const HashTable &) = delete;
     HashTable &operator=(const HashTable &) = delete;
+
+    // Итератор по парам (порядок обхода: по корзинам, внутри корзины по цепочке; он не связан
+    // с порядком добавления). Действителен, пока таблица не изменяется.
     class Iterator : public IIterator<Item>
     {
         const HashTable *table;
-        std::size_t nextBucket; 
-        const HashNode *node;  
+        std::size_t nextBucket; // с какой корзины продолжать поиск (0 до начала, capacity после конца)
+        const HashNode *node;   // nullptr, пока стоим вне элементов
 
+        // Следующая позиция после (nb, n). Не меняет состояние итератора.
         bool Step(std::size_t &nb, const HashNode *&n) const
         {
             if (n != nullptr && n->next != nullptr)
@@ -145,7 +167,7 @@ public:
         }
 
     public:
-        Iterator(const HashTable *t) : table(t), nextBucket(0), node(nullptr) {}
+        explicit Iterator(const HashTable *t) : table(t), nextBucket(0), node(nullptr) {}
 
         Item GetCurrentItem() const override
         {
@@ -165,7 +187,7 @@ public:
         {
             if (Step(nextBucket, node))
                 return true;
-            nextBucket = table->capacity; 
+            nextBucket = table->capacity; // конец: повторные Next() остаются false
             node = nullptr;
             return false;
         }
@@ -184,8 +206,36 @@ public:
     std::size_t GetCount() const override { return count; }
     std::size_t GetCapacity() const override { return capacity; }
 
+    // Качество распределения ключей по корзинам: сколько корзин занято, самая длинная
+    // цепочка и средняя длина цепочки среди занятых корзин. Обход всей таблицы, O(c + n).
+    struct ChainStats
+    {
+        std::size_t usedBuckets = 0;
+        std::size_t longestChain = 0;
+        double averageChain = 0.0;
+    };
+
+    ChainStats GetChainStats() const
+    {
+        ChainStats stats;
+        for (std::size_t i = 0; i < capacity; ++i)
+        {
+            std::size_t length = 0;
+            for (const HashNode *node = buckets[i]; node != nullptr; node = node->next)
+                ++length;
+            if (length == 0)
+                continue;
+            ++stats.usedBuckets;
+            stats.longestChain = std::max(stats.longestChain, length);
+        }
+        if (stats.usedBuckets > 0)
+            stats.averageChain = static_cast<double>(count) / static_cast<double>(stats.usedBuckets);
+        return stats;
+    }
+
     bool ContainsKey(const TKey &key) const override { return FindNode(key) != nullptr; }
 
+    // Один поиск вместо ContainsKey + Get. nullptr, если ключа нет.
     TElement *Find(const TKey &key)
     {
         HashNode *node = FindNode(key);
@@ -206,6 +256,8 @@ public:
         return node->element;
     }
 
+    // Добавляет пару или обновляет значение существующего ключа.
+    // Возвращает указатели на сохранённые ключ и значение.
     Entry Insert(const TKey &key, const TElement &element)
     {
         HashNode *existing = FindNode(key);
@@ -215,8 +267,8 @@ public:
             return {&existing->key, &existing->element};
         }
 
-        GrowIfFull();                               
-        HashNode *node = new HashNode(key, element);
+        GrowIfFull(); // только для нового ключа: обновление не должно раздувать таблицу
+        HashNode *node = new HashNode(key, element); // если new бросит, таблица остаётся целой
         std::size_t index = GetIndex(key);
         node->next = buckets[index];
         buckets[index] = node;
@@ -226,6 +278,7 @@ public:
 
     void Add(const TKey &key, const TElement &element) override { Insert(key, element); }
 
+    // key может быть ссылкой на ключ внутри удаляемого узла: после delete он не используется.
     void Remove(const TKey &key) override
     {
         std::size_t index = GetIndex(key);

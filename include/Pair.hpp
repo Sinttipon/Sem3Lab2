@@ -1,5 +1,6 @@
 #pragma once
 
+// Пара значений (замена std::pair). Поля открыты, как у обычной структуры.
 template <typename A, typename B>
 struct Pair
 {

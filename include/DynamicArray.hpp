@@ -2,6 +2,11 @@
 #include <cstddef>
 #include "Exceptions.hpp"
 
+// Динамический массив (последовательность с доступом по индексу).
+// Замена std::vector: память выделяется блоком, при нехватке места блок удваивается.
+// Добавление в конец амортизированно O(1), доступ по индексу O(1).
+//
+// Требования к T: конструктор по умолчанию и копирующее присваивание.
 template <typename T>
 class DynamicArray
 {
@@ -9,6 +14,8 @@ class DynamicArray
     std::size_t length;
     std::size_t capacity;
 
+    // Новый блок готовится полностью, и только потом заменяет старый:
+    // если копирование элемента бросит исключение, массив остаётся прежним.
     void Reserve(std::size_t newCapacity)
     {
         T *block = new T[newCapacity];
@@ -27,6 +34,8 @@ class DynamicArray
         capacity = newCapacity;
     }
 
+    // Отрицательное число, переданное как индекс, превращается в огромное size_t
+    // и тоже попадает под это условие, поэтому отдельной проверки на < 0 не нужно.
     void CheckIndex(std::size_t index, const char *where) const
     {
         if (index >= length)
@@ -54,6 +63,7 @@ public:
         other.capacity = 0;
     }
 
+    // Одно присваивание на оба случая: копия делается в параметре, затем обмен.
     DynamicArray &operator=(DynamicArray other) noexcept
     {
         Swap(other);
@@ -76,8 +86,10 @@ public:
     }
 
     std::size_t GetLength() const { return length; }
+    std::size_t GetCapacity() const { return capacity; }
     bool IsEmpty() const { return length == 0; }
 
+    // value копируется ДО возможной перестройки блока, поэтому Append(a.Get(0)) безопасен.
     void Append(const T &value)
     {
         T copy = value;
@@ -99,7 +111,7 @@ public:
     T &operator[](std::size_t index) { return Get(index); }
     const T &operator[](std::size_t index) const { return Get(index); }
 
-    void Clear() { length = 0; } 
+    void Clear() { length = 0; } // память остаётся для повторного использования
 
     bool operator==(const DynamicArray &other) const
     {
@@ -112,6 +124,7 @@ public:
     }
     bool operator!=(const DynamicArray &other) const { return !(*this == other); }
 
+    // Для цикла for (const T &x : array). Обход от 0 до GetLength()-1.
     T *begin() { return data; }
     T *end() { return data + length; }
     const T *begin() const { return data; }

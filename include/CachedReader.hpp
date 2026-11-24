@@ -3,6 +3,19 @@
 #include "Hashing.hpp"
 #include "LRUCache.hpp"
 
+// Кеширующий слой над медленным источником. Ключ любого типа TKey: номер записи,
+// строка, составной ключ (Tuple) и так далее.
+//
+// Требования:
+//  - TSource имеет метод TObject Read(const TKey &key) и бросает исключение, если объекта нет;
+//  - для TKey есть HashCode (см. Hashing.hpp) и operator==, либо передана своя хеш-функция;
+//  - TObject имеет конструктор по умолчанию.
+//
+// Сначала смотрим в LRU-кеш (хеш-таблица, O(1)), и только при промахе идём в источник
+// и кладём результат в кеш. Вытеснение самой давней записи делает сам LRUCache.
+//
+//   CachedReader<int, Person, PersonFile> byPosition(file, 100);
+//   CachedReader<std::string, Person, NameSource> byName(source, 100);
 template <typename TKey, typename TObject, typename TSource>
 class CachedReader
 {
@@ -24,7 +37,7 @@ public:
             ++hits;
             return object;
         }
-        object = source.Read(key); 
+        object = source.Read(key); // если источник бросит исключение, кеш и статистика не меняются
         ++misses;
         cache.Put(key, object);
         return object;
@@ -38,6 +51,7 @@ public:
         return total == 0 ? 0.0 : static_cast<double>(hits) / static_cast<double>(total);
     }
 
+    // Содержимое кеша для просмотра (от самой свежей записи к самой давней).
     const LRUCache<TKey, TObject> &GetCache() const { return cache; }
 
     void Reset()

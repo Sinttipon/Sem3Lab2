@@ -2,6 +2,7 @@
 #include <string>
 #include <utility>
 
+// Сложный объект для индексирования и кеша. Набор атрибутов фиксирован (см. ЛР-2).
 class Person
 {
     std::string firstName;
@@ -19,6 +20,7 @@ public:
     const std::string &GetLastName() const { return lastName; }
     int GetBirthYear() const { return birthYear; }
 
+    // «Имя Отчество Фамилия»; пустое отчество пропускается.
     std::string GetFullName() const
     {
         std::string full = firstName;
@@ -27,6 +29,8 @@ public:
         return full + " " + lastName;
     }
 
+    // «Фамилия И.О.». Первая буква берётся целой кодовой точкой UTF-8
+    // (кириллица занимает 2 байта, поэтому text[0] не подходит).
     std::string GetFIO() const
     {
         std::string fio = lastName;
@@ -37,6 +41,7 @@ public:
         return fio;
     }
 
+    // Возраст на заданный год: известен только год рождения, поэтому это разность годов.
     int GetAge(int year) const { return year - birthYear; }
 
     bool operator==(const Person &other) const
@@ -52,9 +57,7 @@ private:
         if (text.empty())
             return "";
         unsigned char lead = static_cast<unsigned char>(text[0]);
-        std::size_t len = lead < 0x80 ? 1 : (lead >> 5) == 0x6 ? 2
-                                        : (lead >> 4) == 0xE   ? 3
-                                                               : 4;
+        std::size_t len = lead < 0x80 ? 1 : (lead >> 5) == 0x6 ? 2 : (lead >> 4) == 0xE ? 3 : 4;
         return text.substr(0, len);
     }
 };

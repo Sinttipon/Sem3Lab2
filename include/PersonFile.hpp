@@ -6,17 +6,29 @@
 #include "Exceptions.hpp"
 #include "Person.hpp"
 
+// Основное хранилище на диске: бинарный файл записей Person.
+//
+// Формат записи (порядок байт машинный, файл не переносится между архитектурами):
+//   [uint32 длина][байты] x3  (имя, отчество, фамилия)  +  int32 год рождения.
+//
+// Номер записи (RecordId) это порядковый номер в файле, то есть АДРЕС, а не ключ поиска.
+// Поиск по значению (имя, фамилия, ...) делает индекс, который возвращает RecordId. Смещения записей хранятся в памяти
+// (8 байт на запись), поэтому Read делает один seek и читает ровно одну запись.
+// Именно Read и есть «медленный» путь, который ускоряет кеш.
 class PersonFile
 {
 public:
-    using RecordId = std::size_t; 
+    using RecordId = std::size_t; // единственное место, где задан тип адреса записи
+
     enum class Mode
     {
-        Create, 
-        Open  
+        Create, // создать новый файл (существующий очищается)
+        Open    // открыть существующий и восстановить таблицу смещений
     };
 
 private:
+    // Защита от повреждённого файла: строка не может быть длиннее оставшихся байт,
+    // но и абсурдные значения отсекаем заранее.
     static constexpr std::uint32_t kMaxStringLength = 1u << 20;
 
     std::string path;
@@ -90,6 +102,7 @@ public:
     std::size_t GetCount() const { return offsets.GetLength(); }
     std::size_t GetReadCount() const { return readCount; }
 
+    // Добавляет запись в конец файла и возвращает её id.
     RecordId Append(const Person &person)
     {
         file.clear();
@@ -108,6 +121,7 @@ public:
         return offsets.GetLength() - 1;
     }
 
+    // Читает запись с диска. Каждый вызов обращается к файлу.
     Person Read(RecordId id)
     {
         if (id >= GetCount())

@@ -1,12 +1,14 @@
 #pragma once
-#include <string>
+#include <cstddef>
+#include <exception>
 #include <sstream>
+#include <string>
 
-class IException
+class IException : public std::exception
 {
 public:
-    virtual ~IException() = default;
-    virtual const char *what() const noexcept = 0;
+    ~IException() override = default;
+    const char *what() const noexcept override = 0;
 };
 
 class DataStructureException : public IException
@@ -42,7 +44,7 @@ private:
 class OutOfRangeException : public IndexOutOfRange
 {
 public:
-    OutOfRangeException(size_t index, size_t size, const std::string &context) : IndexOutOfRange(index, size, context) {}
+    OutOfRangeException(std::size_t index, std::size_t size, const std::string &context) : IndexOutOfRange(index, size, context) {}
     OutOfRangeException(const std::string &msg) : IndexOutOfRange(0, 0, msg) {}
 };
 
@@ -70,4 +72,10 @@ class NullPointerException : public DataStructureException
 {
 public:
     NullPointerException(const std::string &msg) : DataStructureException("Ошибка нулевого указателя: " + msg) {}
+};
+
+class StorageException : public DataStructureException
+{
+public:
+    StorageException(const std::string &msg) : DataStructureException("Ошибка хранилища: " + msg) {}
 };

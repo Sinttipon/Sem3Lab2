@@ -1,0 +1,5 @@
+if(EXISTS "C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/tests_e3b0c442_tests.cmake")
+  include("C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/tests_e3b0c442_tests.cmake")
+else()
+  add_test(tests_NOT_BUILT tests_NOT_BUILT)
+endif()

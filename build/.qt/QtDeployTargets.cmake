@@ -1,0 +1,8 @@
+set(__QT_DEPLOY_TARGET_core_FILE C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/libcore.a)
+set(__QT_DEPLOY_TARGET_core_TYPE STATIC_LIBRARY)
+set(__QT_DEPLOY_TARGET_tests_FILE C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/tests.exe)
+set(__QT_DEPLOY_TARGET_tests_TYPE EXECUTABLE)
+set(__QT_DEPLOY_TARGET_tests_RUNTIME_DLLS C:/msys64/ucrt64/bin/libgtest_main.dll;C:/msys64/ucrt64/bin/libgtest.dll)
+set(__QT_DEPLOY_TARGET_app_gui_FILE C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/app_gui.exe)
+set(__QT_DEPLOY_TARGET_app_gui_TYPE EXECUTABLE)
+set(__QT_DEPLOY_TARGET_app_gui_RUNTIME_DLLS C:/msys64/ucrt64/bin/Qt6Widgets.dll;C:/msys64/ucrt64/bin/Qt6Gui.dll;C:/msys64/ucrt64/bin/Qt6Core.dll)

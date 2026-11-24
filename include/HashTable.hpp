@@ -1,10 +1,26 @@
 #pragma once
-#include <stdexcept>
+#include <algorithm>
+#include <cstddef>
+#include <memory>
 #include "Exceptions.hpp"
+#include "IDictionary.hpp"
+#include "IIterator.hpp"
+#include "Pair.hpp"
 
 template <typename TKey, typename TElement>
-class HashTable
+class HashTable : public IDictionary<TKey, TElement>
 {
+public:
+    using HashFunc = int (*)(const TKey &);
+
+    using Item = Pair<TKey, TElement>;
+
+    struct Entry
+    {
+        const TKey *key;
+        TElement *element;
+    };
+
 private:
     struct HashNode
     {
@@ -14,169 +30,228 @@ private:
         HashNode(const TKey &k, const TElement &el) : key(k), element(el), next(nullptr) {}
     };
 
-    int capacity;
-    int count;
+    static constexpr std::size_t kMinCapacity = 10;
+    static constexpr std::size_t kMaxCapacity = static_cast<std::size_t>(-1) / 2;
+
+    std::size_t capacity;
+    std::size_t count;
     double pFactor;
     double qFactor;
-
     HashNode **buckets;
-    int (*hashCodeFunc)(TKey);
+    HashFunc hashCodeFunc;
 
-    int GetIndex(const TKey &key) const
+    std::size_t GetIndex(const TKey &key) const
     {
-        int hash = hashCodeFunc(key);
-        return (hash >= 0 ? hash : -hash) % capacity;
+        unsigned int hash = static_cast<unsigned int>(hashCodeFunc(key));
+        return static_cast<std::size_t>(hash) % capacity;
     }
 
-    void Rehash(int newCapacity)
+    HashNode *FindNode(const TKey &key) const
     {
-        int oldCapacity = capacity;
-        HashNode **oldBuckets = buckets;
-
-        capacity = newCapacity;
-        count = 0;
-        buckets = new HashNode *[capacity];
-        for (int i = 0; i < capacity; ++i)
+        for (HashNode *current = buckets[GetIndex(key)]; current != nullptr; current = current->next)
         {
-            buckets[i] = nullptr;
+            if (current->key == key)
+                return current;
         }
+        return nullptr;
+    }
 
-        for (int i = 0; i < oldCapacity; ++i)
+    void Rehash(std::size_t newCapacity)
+    {
+        HashNode **newBuckets = new HashNode *[newCapacity]();
+        HashNode **oldBuckets = buckets;
+        const std::size_t oldCapacity = capacity;
+
+        buckets = newBuckets;
+        capacity = newCapacity;
+
+        for (std::size_t i = 0; i < oldCapacity; ++i)
         {
             HashNode *current = oldBuckets[i];
             while (current != nullptr)
             {
-                Add(current->key, current->element);
-                HashNode *toDelete = current;
-                current = current->next;
-                delete toDelete;
+                HashNode *next = current->next;
+                std::size_t index = GetIndex(current->key);
+                current->next = buckets[index];
+                buckets[index] = current;
+                current = next;
             }
         }
         delete[] oldBuckets;
     }
 
-public:
-    HashTable(int initialCapacity, int (*hashFunc)(TKey), double p, double q)
-        : capacity(initialCapacity), count(0), hashCodeFunc(hashFunc), pFactor(p), qFactor(q)
+    void GrowIfFull()
     {
-        if (capacity <= 0)
-        {
-            throw InvalidArgument("Начальная емкость хеш-таблицы должна быть строго больше 0");
-        }
-
-        if (p < 0 || q <= 1.0)
-        {
-            throw InvalidArgument("Некорректные коэффициенты рехеширования: требуется p >= 0, q > 1.0");
-        }
-
-        buckets = new HashNode *[capacity];
-        for (int i = 0; i < capacity; ++i)
-        {
-            buckets[i] = nullptr;
-        }
+        if (count < capacity)
+            return;
+        std::size_t grown = std::max(capacity + 1, static_cast<std::size_t>(static_cast<double>(capacity) * qFactor));
+        Rehash(grown);
     }
 
-    ~HashTable()
+    void ShrinkIfSparse()
+    {
+        if (capacity <= kMinCapacity || static_cast<double>(count) > static_cast<double>(capacity) / pFactor)
+            return;
+        std::size_t shrunk = std::max({kMinCapacity, static_cast<std::size_t>(static_cast<double>(capacity) / qFactor), count + 1});
+        if (shrunk < capacity)
+            Rehash(shrunk);
+    }
+
+public:
+    HashTable(std::size_t initialCapacity, HashFunc hashFunc, double p, double q)
+        : capacity(initialCapacity), count(0), pFactor(p), qFactor(q), buckets(nullptr), hashCodeFunc(hashFunc)
+    {
+        if (capacity == 0 || capacity > kMaxCapacity)
+            throw InvalidArgument("Начальная емкость хеш-таблицы должна быть строго больше 0 (и не отрицательной)");
+        if (hashFunc == nullptr)
+            throw NullPointerException("Хеш-функция не может быть nullptr");
+        if (q <= 1.0 || p < q)
+            throw InvalidArgument("Некорректные коэффициенты рехеширования: требуется p >= q > 1");
+
+        buckets = new HashNode *[capacity]();
+    }
+
+    ~HashTable() override
     {
         Clear();
         delete[] buckets;
     }
 
-    int GetCount() const { return count; }
-    int GetCapacity() const { return capacity; }
-
-    bool ContainsKey(const TKey &key) const
+    HashTable(const HashTable &) = delete;
+    HashTable &operator=(const HashTable &) = delete;
+    class Iterator : public IIterator<Item>
     {
-        int index = GetIndex(key);
-        HashNode *current = buckets[index];
-        while (current != nullptr)
+        const HashTable *table;
+        std::size_t nextBucket; 
+        const HashNode *node;  
+
+        bool Step(std::size_t &nb, const HashNode *&n) const
         {
-            if (current->key == key)
+            if (n != nullptr && n->next != nullptr)
+            {
+                n = n->next;
                 return true;
-            current = current->next;
-        }
-        return false;
-    }
-
-    TElement Get(const TKey &key) const
-    {
-        int index = GetIndex(key);
-        HashNode *current = buckets[index];
-        while (current != nullptr)
-        {
-            if (current->key == key)
-                return current->element;
-            current = current->next;
-        }
-        throw KeyNotFoundException("Ключ отсутствует в хеш-таблице", "HashTable::Get");
-    }
-
-    void Add(const TKey &key, const TElement &element)
-    {
-        if (count >= capacity)
-        {
-            Rehash(static_cast<int>(capacity * qFactor));
-        }
-
-        int index = GetIndex(key);
-        HashNode *current = buckets[index];
-
-        while (current != nullptr)
-        {
-            if (current->key == key)
-            {
-                current->element = element;
-                return;
             }
-            current = current->next;
+            for (std::size_t i = nb; i < table->capacity; ++i)
+            {
+                if (table->buckets[i] != nullptr)
+                {
+                    n = table->buckets[i];
+                    nb = i + 1;
+                    return true;
+                }
+            }
+            return false;
         }
 
-        HashNode *newNode = new HashNode(key, element);
-        newNode->next = buckets[index];
-        buckets[index] = newNode;
-        count++;
+    public:
+        Iterator(const HashTable *t) : table(t), nextBucket(0), node(nullptr) {}
+
+        Item GetCurrentItem() const override
+        {
+            if (node == nullptr)
+                throw DataStructureException("Ошибка в HashTable::Iterator::GetCurrentItem : итератор вне границ коллекции");
+            return Item(node->key, node->element);
+        }
+
+        bool HasNext() const override
+        {
+            std::size_t nb = nextBucket;
+            const HashNode *n = node;
+            return Step(nb, n);
+        }
+
+        bool Next() override
+        {
+            if (Step(nextBucket, node))
+                return true;
+            nextBucket = table->capacity; 
+            node = nullptr;
+            return false;
+        }
+
+        bool TryGetCurrentItem(Item &element) const override
+        {
+            if (node == nullptr)
+                return false;
+            element = Item(node->key, node->element);
+            return true;
+        }
+    };
+
+    std::unique_ptr<IIterator<Item>> GetIterator() const { return std::make_unique<Iterator>(this); }
+
+    std::size_t GetCount() const override { return count; }
+    std::size_t GetCapacity() const override { return capacity; }
+
+    bool ContainsKey(const TKey &key) const override { return FindNode(key) != nullptr; }
+
+    TElement *Find(const TKey &key)
+    {
+        HashNode *node = FindNode(key);
+        return node ? &node->element : nullptr;
     }
 
-    void Remove(const TKey &key)
+    const TElement *Find(const TKey &key) const
     {
-        int index = GetIndex(key);
-        HashNode *current = buckets[index];
+        const HashNode *node = FindNode(key);
+        return node ? &node->element : nullptr;
+    }
+
+    TElement Get(const TKey &key) override
+    {
+        const HashNode *node = FindNode(key);
+        if (node == nullptr)
+            throw KeyNotFoundException("Ошибка в HashTable::Get : ключ не найден в таблице");
+        return node->element;
+    }
+
+    Entry Insert(const TKey &key, const TElement &element)
+    {
+        HashNode *existing = FindNode(key);
+        if (existing != nullptr)
+        {
+            existing->element = element;
+            return {&existing->key, &existing->element};
+        }
+
+        GrowIfFull();                               
+        HashNode *node = new HashNode(key, element);
+        std::size_t index = GetIndex(key);
+        node->next = buckets[index];
+        buckets[index] = node;
+        ++count;
+        return {&node->key, &node->element};
+    }
+
+    void Add(const TKey &key, const TElement &element) override { Insert(key, element); }
+
+    void Remove(const TKey &key) override
+    {
+        std::size_t index = GetIndex(key);
         HashNode *prev = nullptr;
-
-        while (current != nullptr)
+        HashNode *current = buckets[index];
+        while (current != nullptr && !(current->key == key))
         {
-            if (current->key == key)
-            {
-                if (prev == nullptr)
-                {
-                    buckets[index] = current->next;
-                }
-                else
-                {
-                    prev->next = current->next;
-                }
-                delete current;
-                count--;
-
-                if (count <= capacity * pFactor && capacity > 10)
-                {
-                    int newCap = static_cast<int>(capacity / qFactor);
-                    if (newCap < 10)
-                        newCap = 10;
-                    Rehash(newCap);
-                }
-                return;
-            }
             prev = current;
             current = current->next;
         }
+        if (current == nullptr)
+            throw KeyNotFoundException("Ошибка в HashTable::Remove : ключ не найден в таблице");
 
-        throw KeyNotFoundException("Попытка удаления несуществующего ключа", "HashTable::Remove");
+        if (prev == nullptr)
+            buckets[index] = current->next;
+        else
+            prev->next = current->next;
+        delete current;
+        --count;
+
+        ShrinkIfSparse();
     }
 
-    void Clear()
+    void Clear() override
     {
-        for (int i = 0; i < capacity; ++i)
+        for (std::size_t i = 0; i < capacity; ++i)
         {
             HashNode *current = buckets[i];
             while (current != nullptr)

@@ -1,0 +1,12 @@
+C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/CMakeFiles/core.dir
+C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/CMakeFiles/tests.dir
+C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/CMakeFiles/app_gui.dir
+C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/CMakeFiles/test.dir
+C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/CMakeFiles/edit_cache.dir
+C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/CMakeFiles/rebuild_cache.dir
+C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/CMakeFiles/core_autogen_timestamp_deps.dir
+C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/CMakeFiles/core_autogen.dir
+C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/CMakeFiles/tests_autogen_timestamp_deps.dir
+C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/CMakeFiles/tests_autogen.dir
+C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/CMakeFiles/app_gui_autogen_timestamp_deps.dir
+C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/CMakeFiles/app_gui_autogen.dir

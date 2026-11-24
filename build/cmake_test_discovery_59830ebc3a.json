@@ -1,0 +1,113 @@
+{
+  "tests": 13,
+  "name": "AllTests",
+  "testsuites": [
+    {
+      "name": "DynamicArrayTest",
+      "tests": 2,
+      "testsuite": [
+        {
+          "name": "BasicOperations",
+          "file": "C:\/Users\/user\/Desktop\/Sinttipon\/Sem3\/Lab2\/tests\/tests.cpp",
+          "line": 16
+        },
+        {
+          "name": "CopyAndMove",
+          "file": "C:\/Users\/user\/Desktop\/Sinttipon\/Sem3\/Lab2\/tests\/tests.cpp",
+          "line": 35
+        }
+      ]
+    },
+    {
+      "name": "HashTableTest",
+      "tests": 2,
+      "testsuite": [
+        {
+          "name": "BasicOperations",
+          "file": "C:\/Users\/user\/Desktop\/Sinttipon\/Sem3\/Lab2\/tests\/tests.cpp",
+          "line": 50
+        },
+        {
+          "name": "IteratorTest",
+          "file": "C:\/Users\/user\/Desktop\/Sinttipon\/Sem3\/Lab2\/tests\/tests.cpp",
+          "line": 70
+        }
+      ]
+    },
+    {
+      "name": "LRUCacheTest",
+      "tests": 3,
+      "testsuite": [
+        {
+          "name": "EvictionAndFreshness",
+          "file": "C:\/Users\/user\/Desktop\/Sinttipon\/Sem3\/Lab2\/tests\/tests.cpp",
+          "line": 90
+        },
+        {
+          "name": "CapacityOne",
+          "file": "C:\/Users\/user\/Desktop\/Sinttipon\/Sem3\/Lab2\/tests\/tests.cpp",
+          "line": 110
+        },
+        {
+          "name": "InvalidCapacity",
+          "file": "C:\/Users\/user\/Desktop\/Sinttipon\/Sem3\/Lab2\/tests\/tests.cpp",
+          "line": 120
+        }
+      ]
+    },
+    {
+      "name": "AttributeIndexTest",
+      "tests": 2,
+      "testsuite": [
+        {
+          "name": "SimpleAndMultipleValues",
+          "file": "C:\/Users\/user\/Desktop\/Sinttipon\/Sem3\/Lab2\/tests\/tests.cpp",
+          "line": 129
+        },
+        {
+          "name": "CompoundKey",
+          "file": "C:\/Users\/user\/Desktop\/Sinttipon\/Sem3\/Lab2\/tests\/tests.cpp",
+          "line": 152
+        }
+      ]
+    },
+    {
+      "name": "PersonFileTest",
+      "tests": 2,
+      "testsuite": [
+        {
+          "name": "WriteReadAndScan",
+          "file": "C:\/Users\/user\/Desktop\/Sinttipon\/Sem3\/Lab2\/tests\/tests.cpp",
+          "line": 171
+        },
+        {
+          "name": "Errors",
+          "file": "C:\/Users\/user\/Desktop\/Sinttipon\/Sem3\/Lab2\/tests\/tests.cpp",
+          "line": 198
+        }
+      ]
+    },
+    {
+      "name": "CachedReaderTest",
+      "tests": 1,
+      "testsuite": [
+        {
+          "name": "HitMissStatistics",
+          "file": "C:\/Users\/user\/Desktop\/Sinttipon\/Sem3\/Lab2\/tests\/tests.cpp",
+          "line": 210
+        }
+      ]
+    },
+    {
+      "name": "TupleTest",
+      "tests": 1,
+      "testsuite": [
+        {
+          "name": "EqualityAndHashing",
+          "file": "C:\/Users\/user\/Desktop\/Sinttipon\/Sem3\/Lab2\/tests\/tests.cpp",
+          "line": 237
+        }
+      ]
+    }
+  ]
+}

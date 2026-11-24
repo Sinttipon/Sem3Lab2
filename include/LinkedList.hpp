@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include "Exceptions.hpp"
 
 template <typename T>
@@ -16,7 +17,7 @@ public:
 private:
     Node *head;
     Node *tail;
-    int count;
+    std::size_t count;
 
 public:
     LinkedList() : head(nullptr), tail(nullptr), count(0) {}
@@ -26,7 +27,10 @@ public:
         Clear();
     }
 
-    int GetLength() const
+    LinkedList(const LinkedList &) = delete;
+    LinkedList &operator=(const LinkedList &) = delete;
+
+    std::size_t GetLength() const
     {
         return count;
     }
@@ -34,6 +38,11 @@ public:
     bool IsEmpty() const
     {
         return count == 0;
+    }
+
+    const Node *GetHead() const
+    {
+        return head;
     }
 
     Node *PushFront(const T &value)

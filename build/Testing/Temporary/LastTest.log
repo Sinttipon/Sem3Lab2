@@ -1,0 +1,35 @@
+Start testing: Nov 24 21:16 RTZ 2 (çèìà)
+----------------------------------------------------------
+Unable to find executable: C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/test_lab2.exe
+1/2 Testing: lab2
+1/2 Test: lab2
+Command: ""
+Directory: C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build
+"lab2" start time: 
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"lab2" end time: Nov 24 21:16 RTZ 2 (çèìà)
+"lab2" time elapsed: 00:00:00
+----------------------------------------------------------
+
+Unable to find executable: C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/test_app.exe
+2/2 Testing: app
+2/2 Test: app
+Command: ""
+Directory: C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build
+"app" start time: 
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"app" end time: Nov 24 21:16 RTZ 2 (çèìà)
+"app" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Nov 24 21:16 RTZ 2 (çèìà)

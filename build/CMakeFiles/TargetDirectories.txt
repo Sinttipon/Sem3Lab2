@@ -1,0 +1,5 @@
+C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/CMakeFiles/test_lab2.dir
+C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/CMakeFiles/test_app.dir
+C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/CMakeFiles/test.dir
+C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/CMakeFiles/edit_cache.dir
+C:/Users/user/Desktop/Sinttipon/Sem3/Lab2/build/CMakeFiles/rebuild_cache.dir

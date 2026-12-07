@@ -1,10 +1,4 @@
 #pragma once
-// Мелкие помощники для окон: перевод строк между std::string (UTF-8) и QString,
-// форматирование чисел, перехват исключений ядра.
-//
-// Коллекции Qt (QList, QVector, QStringList, QMap) для хранения данных не используются
-// по той же причине, что и стандартные: в курсе нужны собственные структуры.
-// QTableWidget и другие виджеты остаются только отображением: данные живут в ядре.
 #include <QApplication>
 #include <QByteArray>
 #include <QHeaderView>
@@ -37,7 +31,6 @@ inline QString Percent(double ratio)
     return QString::number(ratio * 100.0, 'f', 1) + Q(" %");
 }
 
-// Исключение не должно выходить из слота Qt: превращаем его в окно с сообщением.
 template <typename Action>
 bool Guarded(QWidget *parent, Action action)
 {
@@ -53,7 +46,6 @@ bool Guarded(QWidget *parent, Action action)
     }
 }
 
-// Курсор ожидания на время долгой операции.
 class WaitCursor
 {
 public:
@@ -63,7 +55,6 @@ public:
     WaitCursor &operator=(const WaitCursor &) = delete;
 };
 
-// Таблица только для просмотра; заголовки столбцов — C-массив строк UTF-8.
 template <std::size_t N>
 QTableWidget *MakeTable(QWidget *parent, const char *(&titles)[N])
 {

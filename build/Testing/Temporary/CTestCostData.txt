@@ -1,5 +1,0 @@
-lab2 0 0
-app 0 0
----
-lab2
-app

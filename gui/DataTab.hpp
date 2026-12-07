@@ -1,18 +1,19 @@
 #pragma once
-#include <QSpinBox>
 #include <QWidget>
-#include "SearchService.hpp"
+#include "Experiment.hpp"
+#include "People.hpp"
 
 class QLabel;
 class QLineEdit;
+class QSpinBox;
 class QTableWidget;
 
-// Вкладка «Данные»: создание и открытие файла, генерация, ручное добавление, просмотр записей.
 class DataTab : public QWidget
 {
     Q_OBJECT
 
-    SearchService &service;
+    PeopleDb &db;
+    CachedPeople &reader;
     QLineEdit *pathEdit;
     QSpinBox *countSpin;
     QSpinBox *seedSpin;
@@ -27,10 +28,11 @@ class DataTab : public QWidget
 
     static constexpr int kPageSize = 25;
 
+    void AfterOpen(const QString &message);
     void FillPage();
 
 public:
-    explicit DataTab(SearchService &svc, QWidget *parent = nullptr);
+    DataTab(PeopleDb &database, CachedPeople &cachedReader, QWidget *parent = nullptr);
     void Refresh();
 
 signals:

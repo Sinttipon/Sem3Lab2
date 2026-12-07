@@ -1,5 +1,4 @@
 #pragma once
-// Простая столбчатая диаграмма без дополнительных модулей Qt (рисуется через QPainter).
 #include <QPainter>
 #include <QPalette>
 #include <QString>
@@ -12,7 +11,7 @@ class BarChart : public QWidget
     QString suffix;
     DynamicArray<QString> labels;
     DynamicArray<double> values;
-    double fixedMax = 0.0; // 0 означает «по данным»
+    double fixedMax = 0.0;
 
 public:
     explicit BarChart(QWidget *parent = nullptr) : QWidget(parent)

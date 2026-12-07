@@ -3,7 +3,6 @@
 #include <cstdint>
 #include <string>
 #include "Pair.hpp"
-#include "Tuple.hpp"
 
 // Хеш-коды для ключей. Контракт из лабы: равные ключи дают равные коды.
 // Результат это промежуточное целое, HashTable сама берёт его по модулю вместимости.
@@ -37,19 +36,6 @@ inline int HashCode(const std::string &text)
 inline std::uint32_t CombineHash(std::uint32_t seed, std::uint32_t part)
 {
     return seed ^ (part + 0x9e3779b9u + (seed << 6) + (seed >> 2));
-}
-
-// Составной ключ (Tuple): код первого элемента смешивается с кодом остальных (рекурсивно).
-// Порядок частей важен: (1, 2) и (2, 1) дают разные коды.
-// Для пустого Tuple<> хеша нет намеренно (см. Tuple.hpp): забытая перегрузка станет
-// ошибкой компиляции, а не тихим «у всех ключей хеш 0».
-template <typename Head, typename... Tail>
-int HashCode(const Tuple<Head, Tail...> &key)
-{
-    std::uint32_t hash = static_cast<std::uint32_t>(HashCode(key.GetValue()));
-    if constexpr (sizeof...(Tail) > 0)
-        hash = CombineHash(hash, static_cast<std::uint32_t>(HashCode(key.GetTail())));
-    return static_cast<int>(hash);
 }
 
 // Пара (например, индексы строки и столбца матрицы).

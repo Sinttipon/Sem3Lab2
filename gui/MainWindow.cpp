@@ -8,15 +8,15 @@
 #include "SearchTab.hpp"
 #include "Text.hpp"
 
-MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
+MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), reader(db, 100)
 {
-    setWindowTitle(Q("ЛР-2: индексирование и LRU-кеш"));
+    setWindowTitle(Q("ЛР-2: LRU-кеш"));
 
     tabs = new QTabWidget(this);
-    dataTab = new DataTab(service, tabs);
-    searchTab = new SearchTab(service, tabs);
-    cacheTab = new CacheTab(service, tabs);
-    experimentTab = new ExperimentTab(service, tabs);
+    dataTab = new DataTab(db, reader, tabs);
+    searchTab = new SearchTab(db, reader, tabs);
+    cacheTab = new CacheTab(db, reader, tabs);
+    experimentTab = new ExperimentTab(db, tabs);
     tabs->addTab(dataTab, Q("Данные"));
     tabs->addTab(searchTab, Q("Поиск"));
     tabs->addTab(cacheTab, Q("Кеш"));
@@ -27,22 +27,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
     statusBar()->addWidget(status);
     UpdateStatus();
 
-    // При переходе на вкладку она заново читает состояние сервиса.
     connect(tabs, &QTabWidget::currentChanged, this, [this](int index) {
-        switch (index)
-        {
-        case 1:
+        if (index == 1)
             searchTab->Refresh();
-            break;
-        case 2:
+        else if (index == 2)
             cacheTab->Refresh();
-            break;
-        case 3:
-            experimentTab->Refresh();
-            break;
-        default:
-            break;
-        }
         UpdateStatus();
     });
     connect(dataTab, &DataTab::dataChanged, this, [this]() { UpdateStatus(); });
@@ -50,6 +39,5 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
 
 void MainWindow::UpdateStatus()
 {
-    status->setText(service.IsOpen() ? Q("Записей в хранилище: ") + QString::number(service.GetCount())
-                                     : Q("Хранилище не открыто"));
+    status->setText(db.IsOpen() ? Q("Записей в файле: ") + QString::number(db.GetCount()) : Q("Файл не открыт"));
 }

@@ -1,6 +1,7 @@
 #pragma once
 #include <QMainWindow>
-#include "SearchService.hpp"
+#include "Experiment.hpp"
+#include "People.hpp"
 
 class CacheTab;
 class DataTab;
@@ -9,13 +10,12 @@ class QLabel;
 class QTabWidget;
 class SearchTab;
 
-// Главное окно: четыре вкладки над одним SearchService. Окно ничего не хранит и не считает:
-// вся логика в ядре (include/), здесь только ввод и показ.
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
 
-    SearchService service;
+    PeopleDb db;
+    CachedPeople reader;
     QTabWidget *tabs;
     DataTab *dataTab;
     SearchTab *searchTab;

@@ -6,15 +6,17 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QSpinBox>
 #include <QVBoxLayout>
+#include <chrono>
 #include "Text.hpp"
 
-DataTab::DataTab(SearchService &svc, QWidget *parent) : QWidget(parent), service(svc)
+DataTab::DataTab(PeopleDb &database, CachedPeople &cachedReader, QWidget *parent)
+    : QWidget(parent), db(database), reader(cachedReader)
 {
     auto *root = new QVBoxLayout(this);
 
-    // --- файл ---
-    auto *fileBox = new QGroupBox(Q("Файл хранилища"), this);
+    auto *fileBox = new QGroupBox(Q("Файл с людьми"), this);
     auto *fileLayout = new QVBoxLayout(fileBox);
     auto *pathRow = new QHBoxLayout();
     pathEdit = new QLineEdit(Q("people.bin"), fileBox);
@@ -25,8 +27,8 @@ DataTab::DataTab(SearchService &svc, QWidget *parent) : QWidget(parent), service
     fileLayout->addLayout(pathRow);
 
     auto *fileButtons = new QHBoxLayout();
-    auto *createButton = new QPushButton(Q("Создать новый (старый очистится)"), fileBox);
-    auto *openButton = new QPushButton(Q("Открыть существующий"), fileBox);
+    auto *createButton = new QPushButton(Q("Создать новый"), fileBox);
+    auto *openButton = new QPushButton(Q("Открыть"), fileBox);
     fileButtons->addWidget(createButton);
     fileButtons->addWidget(openButton);
     fileButtons->addStretch(1);
@@ -39,7 +41,7 @@ DataTab::DataTab(SearchService &svc, QWidget *parent) : QWidget(parent), service
     seedSpin = new QSpinBox(fileBox);
     seedSpin->setRange(0, 2000000000);
     seedSpin->setValue(1);
-    auto *genButton = new QPushButton(Q("Сгенерировать и добавить"), fileBox);
+    auto *genButton = new QPushButton(Q("Сгенерировать"), fileBox);
     genRow->addWidget(new QLabel(Q("Людей:"), fileBox));
     genRow->addWidget(countSpin);
     genRow->addWidget(new QLabel(Q("Seed:"), fileBox));
@@ -52,13 +54,12 @@ DataTab::DataTab(SearchService &svc, QWidget *parent) : QWidget(parent), service
     fileLayout->addWidget(infoLabel);
     root->addWidget(fileBox);
 
-    // --- ручной ввод ---
-    auto *addBox = new QGroupBox(Q("Добавить человека вручную"), this);
+    auto *addBox = new QGroupBox(Q("Добавить человека"), this);
     auto *addRow = new QHBoxLayout(addBox);
     firstEdit = new QLineEdit(addBox);
     firstEdit->setPlaceholderText(Q("Имя"));
     middleEdit = new QLineEdit(addBox);
-    middleEdit->setPlaceholderText(Q("Отчество (можно пустое)"));
+    middleEdit->setPlaceholderText(Q("Отчество"));
     lastEdit = new QLineEdit(addBox);
     lastEdit->setPlaceholderText(Q("Фамилия"));
     yearSpin = new QSpinBox(addBox);
@@ -73,10 +74,9 @@ DataTab::DataTab(SearchService &svc, QWidget *parent) : QWidget(parent), service
     addRow->addWidget(addButton);
     root->addWidget(addBox);
 
-    // --- просмотр ---
     auto *viewBox = new QGroupBox(Q("Записи в файле"), this);
     auto *viewLayout = new QVBoxLayout(viewBox);
-    static const char *titles[] = {"№ записи", "Имя", "Отчество", "Фамилия", "Год рождения"};
+    static const char *titles[] = {"№", "Имя", "Отчество", "Фамилия", "Год рождения"};
     table = MakeTable(viewBox, titles);
     viewLayout->addWidget(table, 1);
     auto *pager = new QHBoxLayout();
@@ -91,40 +91,35 @@ DataTab::DataTab(SearchService &svc, QWidget *parent) : QWidget(parent), service
     root->addWidget(viewBox, 1);
 
     connect(browse, &QPushButton::clicked, this, [this]() {
-        QString path = QFileDialog::getSaveFileName(this, Q("Файл хранилища"), pathEdit->text(), Q("Файлы хранилища (*.bin);;Все файлы (*)"),
-                                                    nullptr, QFileDialog::DontConfirmOverwrite);
+        QString path = QFileDialog::getSaveFileName(this, Q("Файл"), pathEdit->text(), Q("*.bin"), nullptr,
+                                                    QFileDialog::DontConfirmOverwrite);
         if (!path.isEmpty())
             pathEdit->setText(path);
     });
 
     connect(createButton, &QPushButton::clicked, this, [this]() {
-        if (Guarded(this, [this]() { service.CreateFile(S(pathEdit->text())); }))
-        {
-            infoLabel->setText(Q("Создан пустой файл. Сгенерируйте или добавьте людей."));
-            Refresh();
-            emit dataChanged();
-        }
+        if (Guarded(this, [this]() { db.Create(S(pathEdit->text())); }))
+            AfterOpen(Q("Создан пустой файл."));
     });
 
     connect(openButton, &QPushButton::clicked, this, [this]() {
         WaitCursor wait;
-        if (Guarded(this, [this]() { service.OpenFile(S(pathEdit->text())); }))
-        {
-            infoLabel->setText(Q("Открыт файл: записей ") + QString::number(service.GetCount()) + Q(", индексы построены за ") +
-                               Seconds(service.GetLastBuildSeconds()));
-            Refresh();
-            emit dataChanged();
-        }
+        if (Guarded(this, [this]() { db.Open(S(pathEdit->text())); }))
+            AfterOpen(Q("Открыт файл, записей: ") + QString::number(db.GetCount()));
     });
 
     connect(genButton, &QPushButton::clicked, this, [this]() {
         WaitCursor wait;
-        double seconds = 0.0;
-        if (Guarded(this, [&]() { seconds = service.Generate(static_cast<std::size_t>(countSpin->value()),
-                                                                static_cast<std::uint64_t>(seedSpin->value())); }))
+        auto start = std::chrono::steady_clock::now();
+        if (Guarded(this, [this]() {
+                Rng rng(static_cast<std::uint64_t>(seedSpin->value()));
+                for (int i = 0; i < countSpin->value(); ++i)
+                    db.Add(RandomPerson(rng));
+            }))
         {
-            infoLabel->setText(Q("Добавлено ") + QString::number(countSpin->value()) + Q(" людей за ") + Seconds(seconds) +
-                               Q(" (вместе с индексацией). Всего записей: ") + QString::number(service.GetCount()));
+            double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+            infoLabel->setText(Q("Добавлено ") + QString::number(countSpin->value()) + Q(" за ") + Seconds(seconds) +
+                               Q(". Всего записей: ") + QString::number(db.GetCount()));
             Refresh();
             emit dataChanged();
         }
@@ -132,15 +127,15 @@ DataTab::DataTab(SearchService &svc, QWidget *parent) : QWidget(parent), service
 
     connect(addButton, &QPushButton::clicked, this, [this]() {
         if (Guarded(this, [this]() {
-                if (lastEdit->text().trimmed().isEmpty() || firstEdit->text().trimmed().isEmpty())
-                    throw InvalidArgument("Имя и фамилия не могут быть пустыми");
-                service.AddPerson(Person(S(firstEdit->text().trimmed()), S(middleEdit->text().trimmed()),
-                                         S(lastEdit->text().trimmed()), yearSpin->value()));
+                if (firstEdit->text().trimmed().isEmpty() || lastEdit->text().trimmed().isEmpty())
+                    throw InvalidArgument("имя и фамилия не могут быть пустыми");
+                db.Add(Person(S(firstEdit->text().trimmed()), S(middleEdit->text().trimmed()), S(lastEdit->text().trimmed()),
+                              yearSpin->value()));
             }))
         {
-            infoLabel->setText(Q("Человек добавлен. Всего записей: ") + QString::number(service.GetCount()));
+            infoLabel->setText(Q("Добавлен. Всего записей: ") + QString::number(db.GetCount()));
             Refresh();
-            pageSpin->setValue(pageSpin->maximum()); // показать последнюю страницу с новой записью
+            pageSpin->setValue(pageSpin->maximum());
             emit dataChanged();
         }
     });
@@ -148,30 +143,37 @@ DataTab::DataTab(SearchService &svc, QWidget *parent) : QWidget(parent), service
     connect(pageSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int) { FillPage(); });
 }
 
+void DataTab::AfterOpen(const QString &message)
+{
+    Guarded(this, [this]() { reader.Reset(reader.GetCache().GetCapacity()); });
+    infoLabel->setText(message);
+    Refresh();
+    emit dataChanged();
+}
+
 void DataTab::Refresh()
 {
-    const std::size_t count = service.GetCount();
-    const int pages = static_cast<int>((count + kPageSize - 1) / kPageSize);
+    const std::size_t count = db.GetCount();
+    const int pages = count == 0 ? 1 : static_cast<int>((count + kPageSize - 1) / kPageSize);
     {
         QSignalBlocker blocker(pageSpin);
-        pageSpin->setRange(1, pages < 1 ? 1 : pages);
+        pageSpin->setRange(1, pages);
     }
-    pageLabel->setText(Q("из ") + QString::number(pages < 1 ? 1 : pages) + Q(" (записей: ") + QString::number(count) + Q(")"));
+    pageLabel->setText(Q("из ") + QString::number(pages));
     FillPage();
 }
 
 void DataTab::FillPage()
 {
     table->setRowCount(0);
-    if (!service.IsOpen())
+    if (!db.IsOpen())
         return;
-    const std::size_t count = service.GetCount();
     const std::size_t first = static_cast<std::size_t>(pageSpin->value() - 1) * kPageSize;
     Guarded(this, [&]() {
         int row = 0;
-        for (std::size_t id = first; id < count && id < first + kPageSize; ++id, ++row)
+        for (std::size_t id = first; id < db.GetCount() && id < first + kPageSize; ++id, ++row)
         {
-            Person p = service.ReadDirect(id);
+            Person p = db.Read(id);
             table->insertRow(row);
             SetCell(table, row, 0, QString::number(id));
             SetCell(table, row, 1, Q(p.GetFirstName()));

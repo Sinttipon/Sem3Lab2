@@ -104,7 +104,7 @@ public:
         if (capacity == 0 || capacity > kMaxCapacity)
             throw InvalidArgument("Начальная емкость хеш-таблицы должна быть строго больше 0 (и не отрицательной)");
         if (hashFunc == nullptr)
-            throw NullPointerException("Хеш-функция не может быть nullptr");
+            throw InvalidArgument("Хеш-функция не может быть nullptr");
         if (q <= 1.0 || p < q)
             throw InvalidArgument("Некорректные коэффициенты рехеширования: требуется p >= q > 1");
 
@@ -184,31 +184,6 @@ public:
 
     std::size_t GetCount() const override { return count; }
     std::size_t GetCapacity() const override { return capacity; }
-
-    struct ChainStats
-    {
-        std::size_t usedBuckets = 0;
-        std::size_t longestChain = 0;
-        double averageChain = 0.0;
-    };
-
-    ChainStats GetChainStats() const
-    {
-        ChainStats stats;
-        for (std::size_t i = 0; i < capacity; ++i)
-        {
-            std::size_t length = 0;
-            for (const HashNode *node = buckets[i]; node != nullptr; node = node->next)
-                ++length;
-            if (length == 0)
-                continue;
-            ++stats.usedBuckets;
-            stats.longestChain = std::max(stats.longestChain, length);
-        }
-        if (stats.usedBuckets > 0)
-            stats.averageChain = static_cast<double>(count) / static_cast<double>(stats.usedBuckets);
-        return stats;
-    }
 
     bool ContainsKey(const TKey &key) const override { return FindNode(key) != nullptr; }
 

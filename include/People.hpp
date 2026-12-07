@@ -16,15 +16,6 @@ class Person
     std::string lastName;
     int birthYear = 0;
 
-    static std::string FirstLetter(const std::string &text)
-    {
-        if (text.empty())
-            return "";
-        unsigned char lead = static_cast<unsigned char>(text[0]);
-        std::size_t length = lead < 0x80 ? 1 : (lead >> 5) == 0x6 ? 2 : (lead >> 4) == 0xE ? 3 : 4;
-        return text.substr(0, length);
-    }
-
 public:
     Person() = default;
     Person(std::string first, std::string middle, std::string last, int year)
@@ -34,7 +25,6 @@ public:
     const std::string &GetMiddleName() const { return middleName; }
     const std::string &GetLastName() const { return lastName; }
     int GetBirthYear() const { return birthYear; }
-    int GetAge(int year) const { return year - birthYear; }
 
     std::string GetFullName() const
     {
@@ -44,22 +34,11 @@ public:
         return full + " " + lastName;
     }
 
-    std::string GetFIO() const
-    {
-        std::string fio = lastName;
-        if (!firstName.empty())
-            fio += " " + FirstLetter(firstName) + ".";
-        if (!middleName.empty())
-            fio += FirstLetter(middleName) + ".";
-        return fio;
-    }
-
     bool operator==(const Person &other) const
     {
         return firstName == other.firstName && middleName == other.middleName && lastName == other.lastName &&
                birthYear == other.birthYear;
     }
-    bool operator!=(const Person &other) const { return !(*this == other); }
 };
 
 class Rng

@@ -76,8 +76,6 @@ public:
     }
 
     std::size_t GetLength() const { return length; }
-    std::size_t GetCapacity() const { return capacity; }
-    bool IsEmpty() const { return length == 0; }
 
     void Append(const T &value)
     {
@@ -111,10 +109,7 @@ public:
                 return false;
         return true;
     }
-    bool operator!=(const DynamicArray &other) const { return !(*this == other); }
 
-    T *begin() { return data; }
-    T *end() { return data + length; }
     const T *begin() const { return data; }
     const T *end() const { return data + length; }
 };

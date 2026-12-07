@@ -82,9 +82,6 @@ public:
         index.Clear();
     }
 
-    std::size_t GetSize() const { return GetCount(); }
-    std::size_t GetMaxCapacity() const { return GetCapacity(); }
-
     void Put(const TKey &key, const TElement &value)
     {
         Slot *existing = index.Find(key);

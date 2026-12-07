@@ -1,17 +1,9 @@
 #pragma once
 #include <cstddef>
 #include <exception>
-#include <sstream>
 #include <string>
 
-class IException : public std::exception
-{
-public:
-    ~IException() override = default;
-    const char *what() const noexcept override = 0;
-};
-
-class DataStructureException : public IException
+class DataStructureException : public std::exception
 {
     std::string message;
 
@@ -22,30 +14,10 @@ public:
 
 class IndexOutOfRange : public DataStructureException
 {
-    std::size_t m_index;
-    std::size_t m_size;
-
 public:
     IndexOutOfRange(std::size_t index, std::size_t size, const std::string &context)
-        : DataStructureException(buildMessage(index, size, context)), m_index(index), m_size(size) {}
-
-    std::size_t getIndex() const noexcept { return m_index; }
-    std::size_t getSize() const noexcept { return m_size; }
-
-private:
-    static std::string buildMessage(std::size_t index, std::size_t size, const std::string &context)
-    {
-        std::ostringstream oss;
-        oss << "Ошибка в " << context << " : индекс " << index << " вне доступного диапазона значений [0, " << (size == 0 ? 0 : size - 1) << " ]";
-        return oss.str();
-    }
-};
-
-class OutOfRangeException : public IndexOutOfRange
-{
-public:
-    OutOfRangeException(std::size_t index, std::size_t size, const std::string &context) : IndexOutOfRange(index, size, context) {}
-    OutOfRangeException(const std::string &msg) : IndexOutOfRange(0, 0, msg) {}
+        : DataStructureException("Ошибка в " + context + " : индекс " + std::to_string(index) + " вне диапазона, размер " +
+                                 std::to_string(size)) {}
 };
 
 class EmptyStructureException : public DataStructureException
@@ -57,8 +29,6 @@ public:
 class KeyNotFoundException : public DataStructureException
 {
 public:
-    KeyNotFoundException(const std::string &keyStr, const std::string &context)
-        : DataStructureException("Ошибка в " + context + " : ключ '" + keyStr + "' не найден в таблице") {}
     KeyNotFoundException(const std::string &msg) : DataStructureException(msg) {}
 };
 
@@ -66,12 +36,6 @@ class InvalidArgument : public DataStructureException
 {
 public:
     InvalidArgument(const std::string &msg) : DataStructureException("Ошибка аргумента: " + msg) {}
-};
-
-class NullPointerException : public DataStructureException
-{
-public:
-    NullPointerException(const std::string &msg) : DataStructureException("Ошибка нулевого указателя: " + msg) {}
 };
 
 class StorageException : public DataStructureException

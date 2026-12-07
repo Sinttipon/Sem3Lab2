@@ -2,9 +2,6 @@
 #include <cstddef>
 #include "Exceptions.hpp"
 
-// Двусвязный список. Голова это самый свежий элемент (MRU), хвост самый давний (LRU).
-// Узлы выделяются по отдельности и не перемещаются, поэтому указатель на Node
-// остаётся верным, пока этот узел не удалён.
 template <typename T>
 class LinkedList
 {
@@ -30,7 +27,6 @@ public:
         Clear();
     }
 
-    // Список владеет узлами через сырые указатели: копирование дало бы двойное удаление.
     LinkedList(const LinkedList &) = delete;
     LinkedList &operator=(const LinkedList &) = delete;
 
@@ -44,7 +40,6 @@ public:
         return count == 0;
     }
 
-    // Для обхода от самого свежего к самому давнему: for (n = GetHead(); n; n = n->next).
     const Node *GetHead() const
     {
         return head;

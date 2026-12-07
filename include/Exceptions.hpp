@@ -4,8 +4,6 @@
 #include <sstream>
 #include <string>
 
-// Базовый интерфейс исключений проекта. Наследует std::exception, поэтому
-// catch (const std::exception &) в main их тоже ловит.
 class IException : public std::exception
 {
 public:
@@ -56,9 +54,6 @@ public:
     EmptyStructureException(const std::string &context) : DataStructureException("Ошибка в " + context + " : структура пуста") {}
 };
 
-// Два конструктора:
-//  - (keyStr, context): keyStr это текстовое представление ключа, например "42";
-//  - (msg): готовое сообщение. Для шаблонов, где ключ нельзя превратить в строку, используйте его.
 class KeyNotFoundException : public DataStructureException
 {
 public:
@@ -79,7 +74,6 @@ public:
     NullPointerException(const std::string &msg) : DataStructureException("Ошибка нулевого указателя: " + msg) {}
 };
 
-// Ошибки работы с файлом (не открылся, повреждён, обрезан).
 class StorageException : public DataStructureException
 {
 public:

@@ -9,7 +9,7 @@ template <typename TKey, typename TElement>
 class LRUCache : public IDictionary<TKey, TElement>
 {
 private:
-    using KeyList = LinkedList<TKey>;
+    using KeyList = LinkedList<const TKey *>;
     using ListNode = typename KeyList::Node;
 
     struct Slot
@@ -24,9 +24,9 @@ private:
 
     void EvictLeastRecentlyUsed()
     {
-        TKey lruKey = usageOrder.GetTailData();
+        const TKey *lruKey = usageOrder.GetTailData();
         usageOrder.PopBack();
-        index.Remove(lruKey);
+        index.Remove(*lruKey);
     }
 
 public:
@@ -100,14 +100,14 @@ public:
             EvictLeastRecentlyUsed();
         }
 
-        ListNode *node = usageOrder.PushFront(key);
+        auto entry = index.Insert(key, Slot{value, nullptr});
         try
         {
-            index.Add(key, Slot{value, node});
+            entry.element->usage = usageOrder.PushFront(entry.key);
         }
         catch (...)
         {
-            usageOrder.RemoveNode(node);
+            index.Remove(*entry.key);
             throw;
         }
     }
@@ -117,7 +117,7 @@ public:
     {
         for (const ListNode *node = usageOrder.GetHead(); node != nullptr; node = node->next)
         {
-            const TKey &key = node->data;
+            const TKey &key = *node->data;
             f(key, index.Find(key)->value);
         }
     }

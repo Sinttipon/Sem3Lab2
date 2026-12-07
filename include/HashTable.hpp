@@ -15,12 +15,6 @@ public:
 
     using Item = Pair<TKey, TElement>;
 
-    struct Entry
-    {
-        const TKey *key;
-        TElement *element;
-    };
-
 private:
     struct HashNode
     {
@@ -232,13 +226,13 @@ public:
         return node->element;
     }
 
-    Entry Insert(const TKey &key, const TElement &element)
+    void Add(const TKey &key, const TElement &element) override
     {
         HashNode *existing = FindNode(key);
         if (existing != nullptr)
         {
             existing->element = element;
-            return {&existing->key, &existing->element};
+            return;
         }
 
         GrowIfFull();
@@ -247,10 +241,7 @@ public:
         node->next = buckets[index];
         buckets[index] = node;
         ++count;
-        return {&node->key, &node->element};
     }
-
-    void Add(const TKey &key, const TElement &element) override { Insert(key, element); }
 
     void Remove(const TKey &key) override
     {
